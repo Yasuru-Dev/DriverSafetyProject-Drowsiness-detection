@@ -1,9 +1,9 @@
 import cv2
 
-cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
+cap = cv2.VideoCapture("http://172.17.81.216:4747/video")
 
 if not cap.isOpened():
-    print("Cannot open webcam")
+    print("Cannot open phone camera")
     exit()
 
 while True:
@@ -13,12 +13,9 @@ while True:
         print("Cannot read camera frame")
         break
 
-    # Mirror the camera image
     frame = cv2.flip(frame, 1)
-
     cv2.imshow("Driver Safety System", frame)
 
-    # Press Q to quit
     if cv2.waitKey(1) & 0xFF == ord("q"):
         break
 
