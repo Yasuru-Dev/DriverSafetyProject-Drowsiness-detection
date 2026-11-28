@@ -1,23 +1,19 @@
 import cv2
+import mediapipe as mp
+import time
+import os
+import urllib.request
 
-cap = cv2.VideoCapture("http://172.17.81.216:4747/video")
+# 1. Download the model if it is missing
+modelPath = "face_landmarker.task"
 
-if not cap.isOpened():
-    print("Cannot open phone camera")
-    exit()
+modelUrl = (
+    "https://storage.googleapis.com/mediapipe-models/"
+    "face_landmarker/face_landmarker/float16/1/"
+    "face_landmarker.task"
+)
 
-while True:
-    ret, frame = cap.read()
-
-    if not ret:
-        print("Cannot read camera frame")
-        break
-
-    frame = cv2.flip(frame, 1)
-    cv2.imshow("Driver Safety System", frame)
-
-    if cv2.waitKey(1) & 0xFF == ord("q"):
-        break
-
-cap.release()
-cv2.destroyAllWindows()
+if not os.path.exists(modelPath):#check the model path exists in the folder
+    print("Downloading face landmark model...")
+    urllib.request.urlretrieve(modelUrl, modelPath)
+    print("Model downloaded successfully!")
