@@ -104,7 +104,7 @@ with faceLandmarker.create_from_options(options) as landmarker: #build the face 
         color = (0, 0, 255)
 
 
-        #this part basically do 478 points (0.0 to 1.0)  →  convert to pixels  →  draw on the frame
+        #this part basically do 478 points (0.0 to 1.0)  →  convert to pixels  →  draw on the frame using cv2
 
         #process the detected face 
         if results.face_landmarks:#if face found
@@ -115,19 +115,22 @@ with faceLandmarker.create_from_options(options) as landmarker: #build the face 
             xValues = [int(point.x * width) for point in landmarks]
             yValues = [int(point.y * height) for point in landmarks]
 
-            xMin = min(xValues)
+            xMin = min(xValues) #find the boarders of the face for drawing a rectangle
             xMax = max(xValues)
             yMin = min(yValues)
             yMax = max(yValues)
 
             # Draw the face rectangle (green)
             cv2.rectangle(frame, (xMin, yMin), (xMax, yMax), (0, 255, 0), 2)
+            #(xMin, yMin)-Top-left corner, (xMax, yMax)-Bottom-right corner 2 measn line thickness
 
-            # Draw selected eye and mouth points (blue)
+        
+
+            # Draw selected eye and mouth points (blue) ot of 478
             selectedPoints = [
-                33, 133, 159, 145,      # right eye
-                362, 263, 386, 374,     # left eye
-                13, 14, 61, 291         # mouth
+                33, 133, 159, 145,      # right eye ----- 33,133 means two corners nd 159,145 means upper and lower eyelid
+                362, 263, 386, 374,     # left eye ----same
+                13, 14, 61, 291         # mouth corners and upper and lower lip
             ]
 
             for index in selectedPoints:
@@ -135,6 +138,34 @@ with faceLandmarker.create_from_options(options) as landmarker: #build the face 
                 x = int(point.x * width)
                 y = int(point.y * height)
                 cv2.circle(frame, (x, y), 3, (255, 0, 0), -1)
+
+
+            #read the blendshape Scores
+            # Default scores (used if blendshapes are missing)
+            eyeLeft = 0.0
+            eyeRight = 0.0
+            jawOpen = 0.0
+
+            if results.face_blendshapes:
+
+                blendshapes = results.face_blendshapes[0]
+
+                for category in blendshapes:
+
+                    name = category.category_name
+                    score = category.score
+
+                    if name == "eyeBlinkLeft":
+                        eyeLeft = score
+
+                    elif name == "eyeBlinkRight":
+                        eyeRight = score
+
+                    elif name == "jawOpen":
+                        jawOpen = score
+
+            # Temporary test: remove later
+            print(f"L: {eyeLeft:.2f}  R: {eyeRight:.2f}  Jaw: {jawOpen:.2f}")
 
 
 
