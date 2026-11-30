@@ -59,9 +59,11 @@ yawnSeconds = 1.5
 frameCount = 0 #this willbe increase every time code peocesses a new webcam frame
 startTime = time.time()  #calculate how long the program has been running:
 
+lastTimestampMs = 0
+
 
 # 5. Start the face landmarker and main loop
-with faceLandmarker.create_from_options(options) as landmarker:
+with faceLandmarker.create_from_options(options) as landmarker: #build the face ai using  the options settings
 
     while True:
         ret, frame = cap.read()
@@ -75,6 +77,68 @@ with faceLandmarker.create_from_options(options) as landmarker:
 
         # Get frame size
         height, width, _ = frame.shape
+
+        # Convert BGR to RGB (MediaPipe expects RGB)
+        rgbFrame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+
+        # convert the frame in a MediaPipe image
+        mpImage = mp.Image(
+            image_format=mp.ImageFormat.SRGB,
+            data=rgbFrame
+        )
+
+        # media pipe needs to know the time associated with each video frame.
+        # Timestamp must strictly increase in video mode
+        timestampMs = int(time.monotonic() * 1000)
+
+        if timestampMs <= lastTimestampMs:
+         timestampMs = lastTimestampMs + 1
+
+        lastTimestampMs = timestampMs
+
+        # Detect face landmarks
+        results = landmarker.detect_for_video(mpImage, timestampMs)
+
+        # Default status when no face is found
+        status = "No face detected"
+        color = (0, 0, 255)
+
+
+        #this part basically do 478 points (0.0 to 1.0)  →  convert to pixels  →  draw on the frame
+
+        #process the detected face 
+        if results.face_landmarks:#if face found
+
+            landmarks = results.face_landmarks[0] #code can access point one by one
+
+            # convert mediapipes normalized coordinates in to actual pixel coordinates
+            xValues = [int(point.x * width) for point in landmarks]
+            yValues = [int(point.y * height) for point in landmarks]
+
+            xMin = min(xValues)
+            xMax = max(xValues)
+            yMin = min(yValues)
+            yMax = max(yValues)
+
+            # Draw the face rectangle (green)
+            cv2.rectangle(frame, (xMin, yMin), (xMax, yMax), (0, 255, 0), 2)
+
+            # Draw selected eye and mouth points (blue)
+            selectedPoints = [
+                33, 133, 159, 145,      # right eye
+                362, 263, 386, 374,     # left eye
+                13, 14, 61, 291         # mouth
+            ]
+
+            for index in selectedPoints:
+                point = landmarks[index]
+                x = int(point.x * width)
+                y = int(point.y * height)
+                cv2.circle(frame, (x, y), 3, (255, 0, 0), -1)
+
+
+
+
 
         cv2.imshow("AI Driver Safety System", frame)
 
