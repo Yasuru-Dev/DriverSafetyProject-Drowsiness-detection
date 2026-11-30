@@ -35,11 +35,53 @@ options = faceLandmarkerOptions(
 )
 
 # 3. Open the phone camera
-cap = cv2.VideoCapture("http://172.17.67.49:4747/video")
+cap = cv2.VideoCapture("http://10.107.248.201:4747/video")
 
 if not cap.isOpened():
     print("Cannot open phone camera")
     exit()
 
-print("Setup OK")
+# Variables for monitoring
+eyeClosedStart = None #when eyes first became closed
+yawnStart = None #remember when the yawn started
+
+
+#----------------------This scores comes from blendshape which is a way to represent or measure facial expression.
+# For your project, you can use facial landmarks to calculate eye aspect ratio (EAR), 
+# and blendshape scores to detect eye blinking and mouth opening. Both approaches can work together!
+
+eyeClosedThreshold = 0.60  #if score is greater than 0.60 eye close detected
+yawnThreshold = 0.60 #if score is greater than 0.60 yawn detected
+
+eyeClosedSeconds = 1.5  #how long an event must continue to trigger an alert
+yawnSeconds = 1.5
+
+frameCount = 0 #this willbe increase every time code peocesses a new webcam frame
+startTime = time.time()  #calculate how long the program has been running:
+
+
+# 5. Start the face landmarker and main loop
+with faceLandmarker.create_from_options(options) as landmarker:
+
+    while True:
+        ret, frame = cap.read()
+
+        if not ret:
+            print("Cannot read camera frame")
+            break
+
+        # Mirror the image
+        frame = cv2.flip(frame, 1)
+
+        # Get frame size
+        height, width, _ = frame.shape
+
+        cv2.imshow("AI Driver Safety System", frame)
+
+        # Press Q to quit
+        if cv2.waitKey(1) & 0xFF == ord("q"):
+            break
+
 cap.release()
+cv2.destroyAllWindows()
+print("Driver Safety System stopped.")
