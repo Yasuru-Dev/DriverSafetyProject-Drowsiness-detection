@@ -214,7 +214,7 @@ with faceLandmarker.create_from_options(options) as landmarker: #build the face 
             else:
                 yawnStart = None
                 yawnDuration = 0
-
+#yawnThreshold is 0.60 from Part 2. The jaw must be opened wide, which separates a yawn from normal talking or a small mouth opening.
 
 
 
