@@ -148,9 +148,9 @@ with faceLandmarker.create_from_options(options) as landmarker: #build the face 
 
             if results.face_blendshapes:
 
-                blendshapes = results.face_blendshapes[0]
+                blendshapes = results.face_blendshapes[0] #only track one face
 
-                for category in blendshapes:
+                for category in blendshapes: #The loop runs 52 times. Each round, category is one expression:
 
                     name = category.category_name
                     score = category.score
@@ -165,7 +165,36 @@ with faceLandmarker.create_from_options(options) as landmarker: #build the face 
                         jawOpen = score
 
             # Temporary test: remove later
-            print(f"L: {eyeLeft:.2f}  R: {eyeRight:.2f}  Jaw: {jawOpen:.2f}")
+            #print(f"L: {eyeLeft:.2f}  R: {eyeRight:.2f}  Jaw: {jawOpen:.2f}")
+            
+            
+            #Detect Prolonged Eye Closure
+            # Eyes count as closed when BOTH scores are high
+            eyesClosed = (
+                eyeLeft > eyeClosedThreshold
+                and eyeRight > eyeClosedThreshold
+            )
+
+            currentTime = time.time() # measure how long the eyes stay closed.
+
+            if eyesClosed: #if previpous eye closed is true
+
+                if eyeClosedStart is None: #next time it willl be current time, but first time it will be none
+                    eyeClosedStart = currentTime
+
+                closedDuration = currentTime - eyeClosedStart
+
+                if closedDuration >= eyeClosedSeconds:
+                    status = "DROWSINESS WARNING!"
+                    color = (0, 0, 255)
+                else:
+                    status = "Eyes closed"
+                    color = (0, 165, 255)
+                print(status)
+
+            else:
+                eyeClosedStart = None
+                closedDuration = 0
 
 
 
