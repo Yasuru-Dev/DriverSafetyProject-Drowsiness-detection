@@ -190,11 +190,30 @@ with faceLandmarker.create_from_options(options) as landmarker: #build the face 
                 else:
                     status = "Eyes closed"
                     color = (0, 165, 255)
-                print(status)
+                #print(status)
+                #2 seconds of eyes closed is a warning
 
             else:
                 eyeClosedStart = None
                 closedDuration = 0
+
+            
+            # Detect Yawning
+            # Mouth counts as wide open when jaw score is high
+            if jawOpen > yawnThreshold:
+
+                if yawnStart is None:
+                    yawnStart = currentTime
+
+                yawnDuration = currentTime - yawnStart
+
+                if yawnDuration >= yawnSeconds:
+                    status = "Possible Yawning"
+                    color = (0, 165, 255)
+
+            else:
+                yawnStart = None
+                yawnDuration = 0
 
 
 
