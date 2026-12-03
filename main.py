@@ -60,6 +60,7 @@ frameCount = 0 #this willbe increase every time code peocesses a new webcam fram
 startTime = time.time()  #calculate how long the program has been running:
 
 lastTimestampMs = 0
+lastStatus = ""  # NEW: remembers the previous status so we print only on change
 
 
 # 5. Start the face landmarker and main loop
@@ -110,6 +111,9 @@ with faceLandmarker.create_from_options(options) as landmarker: #build the face 
         if results.face_landmarks:#if face found
 
             landmarks = results.face_landmarks[0] #code can access point one by one
+
+            status = "Driver Alert"  # NEW: face found, eyes open
+            color = (0, 255, 0)      # NEW: green
 
             # convert mediapipes normalized coordinates in to actual pixel coordinates
             xValues = [int(point.x * width) for point in landmarks]
@@ -190,14 +194,44 @@ with faceLandmarker.create_from_options(options) as landmarker: #build the face 
                 else:
                     status = "Eyes closed"
                     color = (0, 165, 255)
-                print(status)
+                #print(status)
+                #2 seconds of eyes closed is a warning
 
             else:
                 eyeClosedStart = None
                 closedDuration = 0
 
+            
+            # Detect Yawning
+            # Mouth counts as wide open when jaw score is high
+            if jawOpen > yawnThreshold:
 
+                if yawnStart is None:
+                    yawnStart = currentTime
 
+                yawnDuration = currentTime - yawnStart
+
+                if yawnDuration >= yawnSeconds:
+                    status = "Possible Yawning"
+                    color = (0, 165, 255)
+
+            else:
+                yawnStart = None
+                yawnDuration = 0
+#yawnThreshold is 0.60 from Part 2. The jaw must be opened wide, which separates a yawn from normal talking or a small mouth opening.
+
+                        # Show scores on the video
+            cv2.putText(frame, f"Eye L: {eyeLeft:.2f}", (20, 80),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
+            cv2.putText(frame, f"Eye R: {eyeRight:.2f}", (20, 110),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
+            cv2.putText(frame, f"Jaw: {jawOpen:.2f}", (20, 140),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
+
+         #print the status in the terminal only when it changes
+        if status != lastStatus:
+            print(status)
+            lastStatus = status
 
 
         cv2.imshow("AI Driver Safety System", frame)
